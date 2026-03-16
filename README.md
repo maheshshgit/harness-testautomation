@@ -1,6 +1,6 @@
 # Harness Cloud Run Test Automation
 
-This project contains Ginkgo and Gomega tests to verify the success or failure of each step in the Harness Cloud Run deployment pipeline.
+This project contains Ginkgo and Gomega tests to verify the success or failure of each step in the Harness Cloud Run deployment pipeline using Google Cloud Run API v2.
 
 ## Prerequisites
 

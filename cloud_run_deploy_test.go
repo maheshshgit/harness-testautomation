@@ -8,7 +8,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	"google.golang.org/api/option"
-	run "google.golang.org/api/run/v1"
+	run "google.golang.org/api/run/v2"
 
 	harness_testautomation "harness-testautomation"
 )
@@ -16,7 +16,7 @@ import (
 var _ = Describe("CloudRunDeploy", func() {
 	var (
 		ctx    context.Context
-		client *run.APIService
+		client *run.Service
 	)
 
 	BeforeEach(func() {
@@ -38,14 +38,10 @@ var _ = Describe("CloudRunDeploy", func() {
 		service, err := client.Projects.Locations.Services.Get("projects/" + projectID + "/locations/" + region + "/services/" + serviceName).Context(ctx).Do()
 		Expect(err).NotTo(HaveOccurred())
 		Expect(service).NotTo(BeNil())
-		Expect(service.Status.Conditions).NotTo(BeEmpty())
+		Expect(service.TerminalCondition).NotTo(BeNil())
 
 		// Check if the service is ready
-		for _, condition := range service.Status.Conditions {
-			if condition.Type == "Ready" {
-				Expect(condition.Status).To(Equal("True"), "Service should be ready")
-			}
-		}
+		Expect(service.TerminalCondition.State).To(Equal("CONDITION_SUCCEEDED"), "Service should be ready")
 	})
 
 	JustAfterEach(func() {

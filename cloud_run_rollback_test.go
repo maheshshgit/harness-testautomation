@@ -8,7 +8,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	"google.golang.org/api/option"
-	run "google.golang.org/api/run/v1"
+	run "google.golang.org/api/run/v2"
 
 	harness_testautomation "harness-testautomation"
 )
@@ -16,7 +16,7 @@ import (
 var _ = Describe("CloudRunRollback", func() {
 	var (
 		ctx    context.Context
-		client *run.APIService
+		client *run.Service
 	)
 
 	BeforeEach(func() {
@@ -40,15 +40,12 @@ var _ = Describe("CloudRunRollback", func() {
 		Expect(service).NotTo(BeNil())
 
 		// Check if the service is in a stable state after rollback
-		for _, condition := range service.Status.Conditions {
-			if condition.Type == "Ready" {
-				Expect(condition.Status).To(Equal("True"), "Service should be ready after rollback")
-			}
-		}
+		Expect(service.TerminalCondition).NotTo(BeNil())
+		Expect(service.TerminalCondition.State).To(Equal("CONDITION_SUCCEEDED"), "Service should be ready after rollback")
 
 		// Optionally, check traffic is back to 100% on the stable revision
 		// This assumes rollback sets traffic to the previous revision
-		Expect(len(service.Status.Traffic)).To(BeNumerically(">=", 1), "Should have at least one traffic target")
+		Expect(len(service.Traffic)).To(BeNumerically(">=", 1), "Should have at least one traffic target")
 		// You might need to compare revision names or tags to verify rollback
 	})
 

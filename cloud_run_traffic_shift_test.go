@@ -9,7 +9,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	"google.golang.org/api/option"
-	run "google.golang.org/api/run/v1"
+	run "google.golang.org/api/run/v2"
 
 	harness_testautomation "harness-testautomation"
 )
@@ -17,7 +17,7 @@ import (
 var _ = Describe("CloudRunTrafficShift", func() {
 	var (
 		ctx    context.Context
-		client *run.APIService
+		client *run.Service
 	)
 
 	BeforeEach(func() {
@@ -44,7 +44,7 @@ var _ = Describe("CloudRunTrafficShift", func() {
 
 		// Check traffic allocation
 		totalTraffic := 0
-		for _, traffic := range service.Status.Traffic {
+		for _, traffic := range service.Traffic {
 			totalTraffic += int(traffic.Percent)
 		}
 		Expect(totalTraffic).To(Equal(100), "Total traffic should be 100%")
@@ -53,7 +53,7 @@ var _ = Describe("CloudRunTrafficShift", func() {
 		expectedPercent, err := strconv.Atoi(expectedTrafficPercent)
 		Expect(err).NotTo(HaveOccurred())
 		found := false
-		for _, traffic := range service.Status.Traffic {
+		for _, traffic := range service.Traffic {
 			if int(traffic.Percent) == expectedPercent {
 				found = true
 				break

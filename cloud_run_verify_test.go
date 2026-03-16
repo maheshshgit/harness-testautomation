@@ -10,7 +10,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	"google.golang.org/api/option"
-	run "google.golang.org/api/run/v1"
+	run "google.golang.org/api/run/v2"
 
 	harness_testautomation "harness-testautomation"
 )
@@ -18,7 +18,7 @@ import (
 var _ = Describe("CloudRunVerify", func() {
 	var (
 		ctx        context.Context
-		client     *run.APIService
+		client     *run.Service
 		httpClient *http.Client
 	)
 
@@ -44,20 +44,17 @@ var _ = Describe("CloudRunVerify", func() {
 		Expect(service).NotTo(BeNil())
 
 		// Check service URL
-		Expect(service.Status.Url).NotTo(BeEmpty(), "Service URL should be available")
+		Expect(service.Uri).NotTo(BeEmpty(), "Service URL should be available")
 
 		// Optional: Make an HTTP request to verify accessibility
-		resp, err := httpClient.Get(service.Status.Url)
+		resp, err := httpClient.Get(service.Uri)
 		if err == nil {
 			defer resp.Body.Close()
 			Expect(resp.StatusCode).To(BeNumerically("<", 400), "Service should respond with success status")
 		} else {
 			// If request fails, at least check that the service is ready
-			for _, condition := range service.Status.Conditions {
-				if condition.Type == "Ready" {
-					Expect(condition.Status).To(Equal("True"), "Service should be ready")
-				}
-			}
+			Expect(service.TerminalCondition).NotTo(BeNil())
+			Expect(service.TerminalCondition.State).To(Equal("CONDITION_SUCCEEDED"), "Service should be ready")
 		}
 	})
 
