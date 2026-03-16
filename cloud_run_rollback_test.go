@@ -26,27 +26,103 @@ var _ = Describe("CloudRunRollback", func() {
 		Expect(err).NotTo(HaveOccurred())
 	})
 
-	It("should successfully rollback the Cloud Run service to previous revision", func() {
-		serviceName := os.Getenv("CLOUD_RUN_SERVICE_NAME")
-		projectID := os.Getenv("GCP_PROJECT_ID")
-		region := os.Getenv("CLOUD_RUN_REGION")
+	Context("Basic Rollback Operation", func() {
+		It("should successfully rollback the Cloud Run service to previous revision", func() {
+			serviceName := os.Getenv("CLOUD_RUN_SERVICE_NAME")
+			projectID := os.Getenv("GCP_PROJECT_ID")
+			region := os.Getenv("CLOUD_RUN_REGION")
 
-		Expect(serviceName).NotTo(BeEmpty(), "CLOUD_RUN_SERVICE_NAME must be set")
-		Expect(projectID).NotTo(BeEmpty(), "GCP_PROJECT_ID must be set")
-		Expect(region).NotTo(BeEmpty(), "CLOUD_RUN_REGION must be set")
+			Expect(serviceName).NotTo(BeEmpty(), "CLOUD_RUN_SERVICE_NAME must be set")
+			Expect(projectID).NotTo(BeEmpty(), "GCP_PROJECT_ID must be set")
+			Expect(region).NotTo(BeEmpty(), "CLOUD_RUN_REGION must be set")
 
-		service, err := client.Projects.Locations.Services.Get("projects/" + projectID + "/locations/" + region + "/services/" + serviceName).Context(ctx).Do()
-		Expect(err).NotTo(HaveOccurred())
-		Expect(service).NotTo(BeNil())
+			service, err := client.Projects.Locations.Services.Get("projects/" + projectID + "/locations/" + region + "/services/" + serviceName).Context(ctx).Do()
+			Expect(err).NotTo(HaveOccurred())
+			Expect(service).NotTo(BeNil())
 
-		// Check if the service is in a stable state after rollback
-		Expect(service.TerminalCondition).NotTo(BeNil())
-		Expect(service.TerminalCondition.State).To(Equal("CONDITION_SUCCEEDED"), "Service should be ready after rollback")
+			// Check if the service is in a stable state after rollback
+			Expect(service.TerminalCondition).NotTo(BeNil())
+			Expect(service.TerminalCondition.State).To(Equal("CONDITION_SUCCEEDED"), "Service should be ready after rollback")
 
-		// Optionally, check traffic is back to 100% on the stable revision
-		// This assumes rollback sets traffic to the previous revision
-		Expect(len(service.Traffic)).To(BeNumerically(">=", 1), "Should have at least one traffic target")
-		// You might need to compare revision names or tags to verify rollback
+			// Optionally, check traffic is back to 100% on the stable revision
+			// This assumes rollback sets traffic to the previous revision
+			Expect(len(service.Traffic)).To(BeNumerically(">=", 1), "Should have at least one traffic target")
+			// You might need to compare revision names or tags to verify rollback
+		})
+	})
+
+	Context("Rollback Traffic Restoration", func() {
+		It("should restore traffic to stable revision after rollback", func() {
+			serviceName := os.Getenv("CLOUD_RUN_SERVICE_NAME")
+			projectID := os.Getenv("GCP_PROJECT_ID")
+			region := os.Getenv("CLOUD_RUN_REGION")
+
+			Expect(serviceName).NotTo(BeEmpty(), "CLOUD_RUN_SERVICE_NAME must be set")
+			Expect(projectID).NotTo(BeEmpty(), "GCP_PROJECT_ID must be set")
+			Expect(region).NotTo(BeEmpty(), "CLOUD_RUN_REGION must be set")
+
+			service, err := client.Projects.Locations.Services.Get("projects/" + projectID + "/locations/" + region + "/services/" + serviceName).Context(ctx).Do()
+			Expect(err).NotTo(HaveOccurred())
+			Expect(service).NotTo(BeNil())
+
+			// After rollback, expect traffic to be properly allocated
+			totalTraffic := 0
+			for _, traffic := range service.Traffic {
+				totalTraffic += int(traffic.Percent)
+			}
+			Expect(totalTraffic).To(Equal(100), "Total traffic should be 100% after rollback")
+
+			// Check that there's at least one revision with traffic
+			Expect(len(service.Traffic)).To(BeNumerically(">=", 1), "Should have at least one revision with traffic after rollback")
+		})
+	})
+
+	Context("Rollback Service Stability", func() {
+		It("should ensure service stability after rollback operation", func() {
+			serviceName := os.Getenv("CLOUD_RUN_SERVICE_NAME")
+			projectID := os.Getenv("GCP_PROJECT_ID")
+			region := os.Getenv("CLOUD_RUN_REGION")
+
+			Expect(serviceName).NotTo(BeEmpty(), "CLOUD_RUN_SERVICE_NAME must be set")
+			Expect(projectID).NotTo(BeEmpty(), "GCP_PROJECT_ID must be set")
+			Expect(region).NotTo(BeEmpty(), "CLOUD_RUN_REGION must be set")
+
+			service, err := client.Projects.Locations.Services.Get("projects/" + projectID + "/locations/" + region + "/services/" + serviceName).Context(ctx).Do()
+			Expect(err).NotTo(HaveOccurred())
+			Expect(service).NotTo(BeNil())
+
+			// Verify service is in a successful state
+			Expect(service.TerminalCondition).NotTo(BeNil())
+			Expect(service.TerminalCondition.State).To(Equal("CONDITION_SUCCEEDED"), "Service should be in succeeded state after rollback")
+
+			// Check that service has valid configuration
+			Expect(service.Uri).NotTo(BeEmpty(), "Service should have a valid URL after rollback")
+		})
+	})
+
+	Context("Rollback Revision Management", func() {
+		It("should properly manage revisions during rollback", func() {
+			serviceName := os.Getenv("CLOUD_RUN_SERVICE_NAME")
+			projectID := os.Getenv("GCP_PROJECT_ID")
+			region := os.Getenv("CLOUD_RUN_REGION")
+
+			Expect(serviceName).NotTo(BeEmpty(), "CLOUD_RUN_SERVICE_NAME must be set")
+			Expect(projectID).NotTo(BeEmpty(), "GCP_PROJECT_ID must be set")
+			Expect(region).NotTo(BeEmpty(), "CLOUD_RUN_REGION must be set")
+
+			service, err := client.Projects.Locations.Services.Get("projects/" + projectID + "/locations/" + region + "/services/" + serviceName).Context(ctx).Do()
+			Expect(err).NotTo(HaveOccurred())
+			Expect(service).NotTo(BeNil())
+
+			// Check that traffic targets have valid revision names
+			for _, traffic := range service.Traffic {
+				Expect(traffic.Revision).NotTo(BeEmpty(), "Traffic target should have revision name")
+				Expect(traffic.Percent).To(BeNumerically(">=", 0), "Traffic percentage should be valid")
+			}
+
+			// Verify the service template is properly configured
+			Expect(service.Uri).NotTo(BeEmpty(), "Service should have URL")
+		})
 	})
 
 	JustAfterEach(func() {

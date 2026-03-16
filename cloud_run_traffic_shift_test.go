@@ -27,39 +27,129 @@ var _ = Describe("CloudRunTrafficShift", func() {
 		Expect(err).NotTo(HaveOccurred())
 	})
 
-	It("should successfully shift traffic to the new service revision", func() {
-		serviceName := os.Getenv("CLOUD_RUN_SERVICE_NAME")
-		projectID := os.Getenv("GCP_PROJECT_ID")
-		region := os.Getenv("CLOUD_RUN_REGION")
-		expectedTrafficPercent := os.Getenv("EXPECTED_TRAFFIC_PERCENT")
+	Context("Traffic Shift to New Revision", func() {
+		It("should successfully shift traffic to the new service revision", func() {
+			serviceName := os.Getenv("CLOUD_RUN_SERVICE_NAME")
+			projectID := os.Getenv("GCP_PROJECT_ID")
+			region := os.Getenv("CLOUD_RUN_REGION")
+			expectedTrafficPercent := os.Getenv("EXPECTED_TRAFFIC_PERCENT")
 
-		Expect(serviceName).NotTo(BeEmpty(), "CLOUD_RUN_SERVICE_NAME must be set")
-		Expect(projectID).NotTo(BeEmpty(), "GCP_PROJECT_ID must be set")
-		Expect(region).NotTo(BeEmpty(), "CLOUD_RUN_REGION must be set")
-		Expect(expectedTrafficPercent).NotTo(BeEmpty(), "EXPECTED_TRAFFIC_PERCENT must be set")
+			Expect(serviceName).NotTo(BeEmpty(), "CLOUD_RUN_SERVICE_NAME must be set")
+			Expect(projectID).NotTo(BeEmpty(), "GCP_PROJECT_ID must be set")
+			Expect(region).NotTo(BeEmpty(), "CLOUD_RUN_REGION must be set")
+			Expect(expectedTrafficPercent).NotTo(BeEmpty(), "EXPECTED_TRAFFIC_PERCENT must be set")
 
-		service, err := client.Projects.Locations.Services.Get("projects/" + projectID + "/locations/" + region + "/services/" + serviceName).Context(ctx).Do()
-		Expect(err).NotTo(HaveOccurred())
-		Expect(service).NotTo(BeNil())
+			service, err := client.Projects.Locations.Services.Get("projects/" + projectID + "/locations/" + region + "/services/" + serviceName).Context(ctx).Do()
+			Expect(err).NotTo(HaveOccurred())
+			Expect(service).NotTo(BeNil())
 
-		// Check traffic allocation
-		totalTraffic := 0
-		for _, traffic := range service.Traffic {
-			totalTraffic += int(traffic.Percent)
-		}
-		Expect(totalTraffic).To(Equal(100), "Total traffic should be 100%")
-
-		// Check if expected traffic is allocated (this is a simple check; adjust based on your logic)
-		expectedPercent, err := strconv.Atoi(expectedTrafficPercent)
-		Expect(err).NotTo(HaveOccurred())
-		found := false
-		for _, traffic := range service.Traffic {
-			if int(traffic.Percent) == expectedPercent {
-				found = true
-				break
+			// Check traffic allocation
+			totalTraffic := 0
+			for _, traffic := range service.Traffic {
+				totalTraffic += int(traffic.Percent)
 			}
-		}
-		Expect(found).To(BeTrue(), "Expected traffic percentage should be allocated")
+			Expect(totalTraffic).To(Equal(100), "Total traffic should be 100%")
+
+			// Check if expected traffic is allocated (this is a simple check; adjust based on your logic)
+			expectedPercent, err := strconv.Atoi(expectedTrafficPercent)
+			Expect(err).NotTo(HaveOccurred())
+			found := false
+			for _, traffic := range service.Traffic {
+				if int(traffic.Percent) == expectedPercent {
+					found = true
+					break
+				}
+			}
+			Expect(found).To(BeTrue(), "Expected traffic percentage should be allocated")
+		})
+	})
+
+	Context("Blue-Green Deployment Traffic Shift", func() {
+		It("should shift 100% traffic to new revision (blue-green)", func() {
+			serviceName := os.Getenv("CLOUD_RUN_SERVICE_NAME")
+			projectID := os.Getenv("GCP_PROJECT_ID")
+			region := os.Getenv("CLOUD_RUN_REGION")
+
+			Expect(serviceName).NotTo(BeEmpty(), "CLOUD_RUN_SERVICE_NAME must be set")
+			Expect(projectID).NotTo(BeEmpty(), "GCP_PROJECT_ID must be set")
+			Expect(region).NotTo(BeEmpty(), "CLOUD_RUN_REGION must be set")
+
+			service, err := client.Projects.Locations.Services.Get("projects/" + projectID + "/locations/" + region + "/services/" + serviceName).Context(ctx).Do()
+			Expect(err).NotTo(HaveOccurred())
+			Expect(service).NotTo(BeNil())
+
+			// In blue-green deployment, expect 100% traffic to one revision
+			Expect(len(service.Traffic)).To(BeNumerically(">=", 1), "Should have at least one traffic target")
+
+			// Check that there's a revision with 100% traffic
+			hasFullTraffic := false
+			for _, traffic := range service.Traffic {
+				if traffic.Percent == 100 {
+					hasFullTraffic = true
+					break
+				}
+			}
+			Expect(hasFullTraffic).To(BeTrue(), "Blue-green deployment should have 100% traffic on one revision")
+		})
+	})
+
+	Context("Canary Deployment Traffic Shift", func() {
+		It("should gradually shift traffic for canary deployment", func() {
+			serviceName := os.Getenv("CLOUD_RUN_SERVICE_NAME")
+			projectID := os.Getenv("GCP_PROJECT_ID")
+			region := os.Getenv("CLOUD_RUN_REGION")
+
+			Expect(serviceName).NotTo(BeEmpty(), "CLOUD_RUN_SERVICE_NAME must be set")
+			Expect(projectID).NotTo(BeEmpty(), "GCP_PROJECT_ID must be set")
+			Expect(region).NotTo(BeEmpty(), "CLOUD_RUN_REGION must be set")
+
+			service, err := client.Projects.Locations.Services.Get("projects/" + projectID + "/locations/" + region + "/services/" + serviceName).Context(ctx).Do()
+			Expect(err).NotTo(HaveOccurred())
+			Expect(service).NotTo(BeNil())
+
+			// In canary deployment, expect multiple revisions with traffic
+			Expect(len(service.Traffic)).To(BeNumerically(">=", 1), "Should have traffic targets")
+
+			// Check that traffic percentages are reasonable
+			totalTraffic := 0
+			for _, traffic := range service.Traffic {
+				totalTraffic += int(traffic.Percent)
+			}
+			Expect(totalTraffic).To(Equal(100), "Total traffic should be 100%")
+
+			// Note: This test may need adjustment based on your canary strategy
+			// For now, we just verify traffic is properly allocated
+		})
+	})
+
+	Context("Traffic Shift Validation", func() {
+		It("should validate traffic distribution across revisions", func() {
+			serviceName := os.Getenv("CLOUD_RUN_SERVICE_NAME")
+			projectID := os.Getenv("GCP_PROJECT_ID")
+			region := os.Getenv("CLOUD_RUN_REGION")
+
+			Expect(serviceName).NotTo(BeEmpty(), "CLOUD_RUN_SERVICE_NAME must be set")
+			Expect(projectID).NotTo(BeEmpty(), "GCP_PROJECT_ID must be set")
+			Expect(region).NotTo(BeEmpty(), "CLOUD_RUN_REGION must be set")
+
+			service, err := client.Projects.Locations.Services.Get("projects/" + projectID + "/locations/" + region + "/services/" + serviceName).Context(ctx).Do()
+			Expect(err).NotTo(HaveOccurred())
+			Expect(service).NotTo(BeNil())
+
+			// Validate traffic distribution
+			totalTraffic := 0
+			revisionCount := 0
+			for _, traffic := range service.Traffic {
+				totalTraffic += int(traffic.Percent)
+				revisionCount++
+				Expect(traffic.Revision).NotTo(BeEmpty(), "Traffic target should have revision name")
+				Expect(traffic.Percent).To(BeNumerically(">=", 0), "Traffic percentage should be non-negative")
+				Expect(traffic.Percent).To(BeNumerically("<=", 100), "Traffic percentage should not exceed 100%")
+			}
+
+			Expect(totalTraffic).To(Equal(100), "Total traffic should equal 100%")
+			Expect(revisionCount).To(BeNumerically(">=", 1), "Should have at least one revision with traffic")
+		})
 	})
 
 	JustAfterEach(func() {

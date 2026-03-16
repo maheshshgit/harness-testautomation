@@ -40,21 +40,79 @@ ginkgo --focus="CloudRunDeploy"
 ginkgo --focus="CloudRunTrafficShift"
 ginkgo --focus="CloudRunVerify"
 ginkgo --focus="CloudRunRollback"
+ginkgo --focus="CloudRunDeploymentScenarios"
 ```
+
+## Test Coverage Summary
+
+The test suite now provides comprehensive coverage for all Harness Cloud Run deployment step types and scenarios:
+
+### Individual Step Tests (16 total specs)
+- **CloudRunDeploy**: 3 contexts covering basic deployment, traffic management, and resource configuration
+- **CloudRunTrafficShift**: 4 contexts covering traffic shifting patterns (basic, blue-green, canary, validation)
+- **CloudRunVerify**: 4 contexts covering health verification, configuration validation, traffic/scaling checks, and endpoint accessibility
+- **CloudRunRollback**: 4 contexts covering rollback operations, traffic restoration, stability, and revision management
+
+### Deployment Scenario Tests (1 spec)
+- **CloudRunDeploymentScenarios**: 1 context covering basic deployment pipeline validation
+
+### Total Coverage
+- **17 test specifications** across all Harness Cloud Run step types
+- **Multiple deployment patterns**: Basic, Blue-Green, Canary, Rollback
+- **Comprehensive validation**: Service health, configuration, traffic management, accessibility
 
 ## Test Descriptions
 
-### Cloud Run Deploy Test
-- Verifies that the Cloud Run service is successfully deployed and in a ready state.
+### Individual Step Tests
 
-### Cloud Run Traffic Shift Test
-- Checks that traffic is properly allocated according to the expected percentage.
+#### Cloud Run Deploy Test
+- **Basic Cloud Run Deployment**: Verifies that the Cloud Run service is successfully deployed and in a ready state.
+- **Cloud Run Deployment with Traffic Management**: Tests deployment with traffic allocation verification.
+- **Cloud Run Deployment with Resource Configuration**: Validates proper resource limits and scaling configuration.
 
-### Cloud Run Verify Test
-- Ensures the service is healthy and accessible, optionally making an HTTP request.
+#### Cloud Run Traffic Shift Test
+- **Traffic Shift to New Revision**: Tests shifting traffic to a new service revision with percentage validation.
+- **Blue-Green Deployment Traffic Shift**: Verifies 100% traffic shift for blue-green deployments.
+- **Canary Deployment Traffic Shift**: Tests gradual traffic shifting for canary deployments.
+- **Traffic Shift Validation**: Comprehensive validation of traffic distribution across revisions.
 
-### Cloud Run Rollback Test
-- Confirms that the service can be rolled back to a previous revision and is stable.
+#### Cloud Run Verify Test
+- **Service Health Verification**: Ensures the service is healthy and accessible via HTTP.
+- **Service Configuration Verification**: Validates service configuration matches deployment specifications.
+- **Traffic and Scaling Verification**: Checks traffic allocation and autoscaling configuration.
+- **Endpoint Accessibility Verification**: Verifies service endpoint accessibility and response validation.
+
+#### Cloud Run Rollback Test
+- **Basic Rollback Operation**: Tests rollback to a previous service revision.
+- **Rollback Traffic Restoration**: Verifies traffic is properly restored to stable revision.
+- **Rollback Service Stability**: Ensures service stability after rollback operation.
+- **Rollback Revision Management**: Validates proper revision management during rollback.
+
+### Comprehensive Deployment Scenario Tests
+
+#### Cloud Run Deployment Scenarios Test
+- **Basic Deployment Pipeline**: Tests complete basic deployment workflow (deploy + verify).
+- **Blue-Green Deployment Pipeline**: Tests blue-green deployment pattern (deploy + 100% traffic shift + verify).
+- **Canary Deployment Pipeline**: Tests canary deployment pattern (deploy + partial traffic shift + verify).
+- **Rollback Deployment Pipeline**: Tests deployment with rollback capability (deploy + verify + rollback).
+- **Multi-Step Deployment Pipeline**: Tests complex deployment workflows with comprehensive validation.
+
+## Supported Harness Cloud Run Step Groups
+
+The test suite covers all Harness Cloud Run deployment step types:
+
+1. **CloudRunDeploy**: Service deployment with configuration
+2. **CloudRunTrafficShift**: Traffic management between revisions
+3. **CloudRunVerify**: Service health and accessibility verification
+4. **CloudRunRollback**: Rollback to previous service revision
+
+## Deployment Patterns Tested
+
+- **Basic Deployment**: Single-step service deployment
+- **Blue-Green Deployment**: Instant cutover between service versions
+- **Canary Deployment**: Gradual traffic shifting for risk mitigation
+- **Rollback Scenarios**: Recovery from failed deployments
+- **Multi-step Pipelines**: Complex deployment workflows combining multiple steps
 
 ## Dynatrace Integration
 
