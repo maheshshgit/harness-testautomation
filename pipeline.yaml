@@ -1,0 +1,121 @@
+pipeline:
+  name: "Google Cloud Run Deployment Pipeline"
+  identifier: "Google_Cloud_Run_Deployment_Pipeline"
+  projectIdentifier: "default_project"  # Replace with your project identifier
+  orgIdentifier: "default"  # Replace with your org identifier
+  tags: {}
+  stages:
+    - stage:
+        name: "Deploy to Cloud Run"
+        identifier: "Deploy_to_Cloud_Run"
+        description: "Deploy application to Google Cloud Run"
+        type: "Deployment"
+        spec:
+          deploymentType: "GoogleCloudRun"
+          service:
+            serviceDefinition:
+              type: "GoogleCloudRun"
+              spec:
+                manifests:
+                  - manifest:
+                      identifier: "cloudrun_manifest"
+                      type: "GoogleCloudRun"
+                      spec:
+                        store:
+                          type: "Harness"
+                          spec:
+                            files:
+                              - "account:/Templates/cloud-run.yaml"  # Replace with your manifest path
+                artifacts:
+                  primary:
+                    primaryArtifactRef: "<+input>"
+                    sources:
+                      - identifier: "docker_artifact"
+                        type: "DockerRegistry"
+                        spec:
+                          tag: "<+input>"
+                          connectorRef: "<+input>"
+                          imagePath: "<+input>"
+          environment:
+            environmentRef: "<+input>"
+            deployToAll: false
+            infrastructureDefinitions:
+              - identifier: "<+input>"
+                inputs:
+                  identifier: "<+input>"
+                  type: "GoogleCloudRun"
+                  spec:
+                    connectorRef: "<+input>"
+                    region: "<+input>"
+          execution:
+            steps:
+              - stepGroup:
+                  name: "Cloud Run Deploy"
+                  identifier: "Cloud_Run_Deploy"
+                  steps:
+                    - step:
+                        name: "Cloud Run Deploy"
+                        identifier: "Cloud_Run_Deploy"
+                        type: "CloudRunDeploy"
+                        timeout: "10m"
+                        spec:
+                          instance:
+                            type: "Single"
+                            spec:
+                              connectorRef: "<+input>"
+                              image: "<+input>"
+                              region: "<+input>"
+                              serviceAccount: "<+input>"
+                              memory: "<+input>"
+                              cpu: "<+input>"
+                              envVariables: "<+input>"
+                              maxInstances: "<+input>"
+                              minInstances: "<+input>"
+                              concurrency: "<+input>"
+                              timeout: "<+input>"
+                              port: "<+input>"
+                              command: "<+input>"
+                              args: "<+input>"
+                    - step:
+                        name: "Cloud Run Traffic Shift"
+                        identifier: "Cloud_Run_Traffic_Shift"
+                        type: "CloudRunTrafficShift"
+                        timeout: "10m"
+                        spec:
+                          instance:
+                            type: "Single"
+                            spec:
+                              connectorRef: "<+input>"
+                              newService: "<+input>"
+                              region: "<+input>"
+                              trafficPercent: "<+input>"
+                    - step:
+                        name: "Cloud Run Verify"
+                        identifier: "Cloud_Run_Verify"
+                        type: "CloudRunVerify"
+                        timeout: "10m"
+                        spec:
+                          instance:
+                            type: "Single"
+                            spec:
+                              connectorRef: "<+input>"
+                              service: "<+input>"
+                              region: "<+input>"
+                              trafficPercent: "<+input>"
+          rollbackSteps:
+            - stepGroup:
+                name: "Cloud Run Rollback"
+                identifier: "Cloud_Run_Rollback"
+                steps:
+                  - step:
+                      name: "Cloud Run Rollback"
+                      identifier: "Cloud_Run_Rollback"
+                      type: "CloudRunRollback"
+                      timeout: "10m"
+                      spec:
+                        instance:
+                          type: "Single"
+                          spec:
+                            connectorRef: "<+input>"
+                            service: "<+input>"
+                            region: "<+input>"
